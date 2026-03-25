@@ -1,0 +1,44 @@
+<html>
+  <head>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  </head>
+  <body>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 100vh minmax(1fr, auto);">
+      <div id="notes">Loading...</div>
+      <div>
+        <input type="text" id="input-box">
+        <button onclick="addNote()">create note</button>
+      </div>
+    </div>
+    <script>
+      async function addNote() {
+        const note = document.getElementById("input-box").value;
+        await axios.post("http://localhost:3000/notes", {
+          note: note
+        }, {
+          headers: {
+          token: localStorage.getItem("token") // we're sending the token that we got during the signin process
+          }
+      });
+        getNotes();
+      }
+      async function getNotes() {
+        let notesSection = document.getElementById("notes");
+        notesSection.innerHTML = "";
+        const response = await axios.get("http://localhost:3000/notes", {
+          headers: {
+            token: localStorage.getItem("token")
+          }
+        });
+        const notes = response.data.notes;
+        notes.forEach(note => {
+          const container = document.createElement("div");
+          container.innerHTML = note.note;
+          container.setAttribute("style", "border: 2px solid black; padding: 10px");
+          notesSection.appendChild(container);
+        });
+      }
+      getNotes();
+    </script>
+  </body>
+</html>
