@@ -1,5 +1,8 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
+// how to import in js
+const {authMiddleware} = require("./middleware")
+
 const app = express();
 
 const notes = [];
@@ -58,31 +61,12 @@ app.post("/signin", function(req, res) {
 })
 
 // create note -> authenticated endpoint
-app.post("/notes", function(req, res) {
-  // check if they've sent the right header, extract who this user is from the header
-  const token = req.headers.token;
-
-  if(!token) {
-    res.status(403).send({
-      message: "you're not logged in"
-    });
-    return;
-  }
-// here i'm converting the token back to username using this secret
-  const decode = jwt.verify(token, "harkirat123");
-  const username = decode.username;
-
-  if(!username) {
-    res.status(403).json({
-      message: "malformed token"
-    });
-    return;
-  }
-
+app.post("/notes", authMiddleware, function(req, res) {
   const note = req.body.note;
-
   // now our in-mem data base doesn't just store note but also stores 
   // username of the person to whom this note belong
+
+  const username = req.username; // request object modified by authMiddleware
   notes.push({note, username});
   res.json({
     message: "note added!"
@@ -90,26 +74,9 @@ app.post("/notes", function(req, res) {
 });
 
 // get all my notes -> authenticated endpoint
-app.get("/notes", function(req, res) {
-  const token = req.headers.token;
-
-  if(!token) {
-    res.status(403).send({
-      message: "you're not logged in"
-    });
-    return;
-  }
-
-  const decode = jwt.verify(token, "harkirat123");
-  const username = decode.username;
-
-  if(!username) {
-    res.status(403).json({
-      message: "malformed token"
-    });
-    return;
-  }
-
+app.get("/notes",authMiddleware, function(req, res) {
+  
+  const username = req.username; // request object modified by authMiddleware
   const userNote = notes.filter(note => note.username === username);
   res.json({
     notes: userNote
